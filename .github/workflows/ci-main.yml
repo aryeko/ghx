@@ -107,7 +107,7 @@ jobs:
       - run: pnpm run build
       - name: Create Release Pull Request or Publish
         id: changesets
-        uses: changesets/action@v2.1.2
+        uses: changesets/action@v2.2.0
         with:
           push-with-git-cli: false
           publish-script: pnpm run changeset:publish
