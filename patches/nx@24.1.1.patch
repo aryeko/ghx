@@ -1,5 +1,5 @@
 diff --git a/dist/src/command-line/release/utils/repository-git-tags.js b/dist/src/command-line/release/utils/repository-git-tags.js
-index f0b60f36fbffc315b25589d0afff6a4335245245..791ea0b3a24d7362ff2c5ba96dfd8b662e46d147 100644
+index 52bead9..791ea0b 100644
 --- a/dist/src/command-line/release/utils/repository-git-tags.js
 +++ b/dist/src/command-line/release/utils/repository-git-tags.js
 @@ -3,7 +3,7 @@ var _RepoGitTags_instances, _RepoGitTags_tagsMap, _RepoGitTags_getTags, _RepoGit
@@ -15,18 +15,18 @@ index f0b60f36fbffc315b25589d0afff6a4335245245..791ea0b3a24d7362ff2c5ba96dfd8b66
              // Check if any glob pattern matches next
              if (!alwaysCheckAllBranches) {
                  alwaysCheckAllBranches = checkAllBranchesWhen.some((pattern) => {
--                    const r = minimatch_1.minimatch.makeRe(pattern, { dot: true });
--                    if (!r) {
+-                    const matcher = new minimatch_1.Minimatch(pattern, { dot: true });
+-                    if (matcher.set.length === 0) {
 -                        return false;
 -                    }
--                    return r.test(currentBranch);
+-                    return matcher.match(currentBranch);
 +                    const matcher = (0, globs_1.createGlobMatcher)(pattern, { dot: true });
 +                    return matcher ? matcher(currentBranch) : false;
                  });
              }
          }
 diff --git a/dist/src/generators/utils/glob.js b/dist/src/generators/utils/glob.js
-index af0e4c3a456ca9e650f0796ed378ae3eb8535ca7..8262cd3b541906ca8c51ab845a043a36af6969ce 100644
+index c6d1689..8262cd3 100644
 --- a/dist/src/generators/utils/glob.js
 +++ b/dist/src/generators/utils/glob.js
 @@ -2,7 +2,6 @@
@@ -41,33 +41,20 @@ index af0e4c3a456ca9e650f0796ed378ae3eb8535ca7..8262cd3b541906ca8c51ab845a043a36
  function combineGlobResultsWithTree(tree, patterns, results) {
      const matches = new Set(results);
      const combinedGlob = (0, globs_1.combineGlobPatterns)(patterns);
--    const matcher = minimatch_1.minimatch.makeRe(combinedGlob);
+-    const matcher = new minimatch_1.Minimatch(combinedGlob);
+-    if (matcher.set.length === 0) {
 +    const matcher = (0, globs_1.createGlobMatcher)(combinedGlob);
-     if (!matcher) {
++    if (!matcher) {
          throw new Error('Invalid glob pattern: ' + combinedGlob);
      }
      for (const change of tree.listChanges()) {
--        if (change.type !== 'UPDATE' && matcher.test(change.path)) {
+-        if (change.type !== 'UPDATE' && matcher.match(change.path)) {
 +        if (change.type !== 'UPDATE' && matcher(change.path)) {
              if (change.type === 'CREATE') {
                  matches.add(change.path);
              }
-diff --git a/dist/src/tasks-runner/utils.js b/dist/src/tasks-runner/utils.js
-index be72e1bef90185a41136f55102f86557dbc1cb7f..46d5e39cdb17bef91e5ff42051ccd0f8ba9e03f1 100644
---- a/dist/src/tasks-runner/utils.js
-+++ b/dist/src/tasks-runner/utils.js
-@@ -105,8 +105,7 @@ function findMatchingTargets(pattern, allTargetNames) {
-     if (cachedResult) {
-         return cachedResult;
-     }
--    const matcher = minimatch_1.minimatch.filter(pattern);
--    const matchingTargets = allTargetNames.filter((t) => matcher(t));
-+    const matchingTargets = allTargetNames.filter((0, minimatch_1.filter)(pattern));
-     cache.set(pattern, matchingTargets);
-     return matchingTargets;
- }
 diff --git a/dist/src/utils/find-matching-projects.js b/dist/src/utils/find-matching-projects.js
-index cadad9dca44f733fbe9f97e6fd96da40ce68157a..81b2ac89b2264f03589f42d20a086de1c53b03dd 100644
+index c68ce24..5e11dfb 100644
 --- a/dist/src/utils/find-matching-projects.js
 +++ b/dist/src/utils/find-matching-projects.js
 @@ -2,7 +2,6 @@
@@ -78,50 +65,37 @@ index cadad9dca44f733fbe9f97e6fd96da40ce68157a..81b2ac89b2264f03589f42d20a086de1
  const globs_1 = require("./globs");
  const validPatternTypes = [
      'name', // Pattern is based on the project's name
-@@ -197,26 +196,26 @@ function isValidPatternType(type) {
- exports.getMatchingStringsWithCache = (() => {
-     // Map< Pattern, Map< Item, Result >>
-     const minimatchCache = new Map();
--    const regexCache = new Map();
-+    const matcherCache = new Map();
-     return (pattern, items) => {
-         if (!minimatchCache.has(pattern)) {
-             minimatchCache.set(pattern, new Map());
+@@ -213,8 +212,8 @@ exports.getMatchingStringsWithCache = (() => {
          }
          const patternCache = minimatchCache.get(pattern);
--        if (!regexCache.has(pattern)) {
--            const regex = minimatch_1.minimatch.makeRe(pattern, { dot: true });
--            if (regex) {
--                regexCache.set(pattern, regex);
-+        if (!matcherCache.has(pattern)) {
+         if (!matcherCache.has(pattern)) {
+-            const matcher = new minimatch_1.Minimatch(pattern, { dot: true });
+-            if (matcher.set.length === 0) {
 +            const matcher = (0, globs_1.createGlobMatcher)(pattern, { dot: true });
-+            if (matcher) {
-+                matcherCache.set(pattern, matcher);
-             }
-             else {
++            if (!matcher) {
                  throw new Error('Invalid glob pattern ' + pattern);
              }
-         }
--        const matcher = regexCache.get(pattern);
-+        const matcher = matcherCache.get(pattern);
+             matcherCache.set(pattern, matcher);
+@@ -223,7 +222,7 @@ exports.getMatchingStringsWithCache = (() => {
          return items.filter((item) => {
              let entry = patternCache.get(item);
              if (entry === undefined || entry === null) {
--                entry = item === pattern ? true : matcher.test(item);
+-                entry = item === pattern ? true : matcher.match(item);
 +                entry = item === pattern ? true : matcher(item);
                  patternCache.set(item, entry);
              }
              return entry;
 diff --git a/dist/src/utils/globs.js b/dist/src/utils/globs.js
-index fd95f0ec775d2d508e4276661c84cda91e0202c4..349f46019b2ef9a5f7f3d78202cc4c37fce27f09 100644
+index c307602..b6b9c4b 100644
 --- a/dist/src/utils/globs.js
 +++ b/dist/src/utils/globs.js
-@@ -2,11 +2,41 @@
+@@ -2,12 +2,42 @@
  Object.defineProperty(exports, "__esModule", { value: true });
  exports.GLOB_CHARACTERS = void 0;
  exports.combineGlobPatterns = combineGlobPatterns;
 +exports.createGlobMatcher = createGlobMatcher;
  exports.isGlobPattern = isGlobPattern;
+ exports.escapeGlob = escapeGlob;
 +const minimatch_1 = require("minimatch");
  function combineGlobPatterns(...patterns) {
      const p = patterns.flat();

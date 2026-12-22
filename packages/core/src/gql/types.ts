@@ -399,14 +399,7 @@ export type PrReviewsListData = {
 }
 
 export type ReactionContentInput =
-  | "THUMBS_UP"
-  | "THUMBS_DOWN"
-  | "LAUGH"
-  | "HOORAY"
-  | "CONFUSED"
-  | "HEART"
-  | "EYES"
-  | "ROCKET"
+  "THUMBS_UP" | "THUMBS_DOWN" | "LAUGH" | "HOORAY" | "CONFUSED" | "HEART" | "EYES" | "ROCKET"
 
 export type PrReactionGroupData = {
   content: string
