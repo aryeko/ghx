@@ -1,12 +1,11 @@
+import type { TypedDocumentNode as DocumentNode } from "@graphql-typed-document-node/core"
+import type * as Types from "./base-types.js"
+
 /** Internal type. DO NOT USE DIRECTLY. */
 type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] }
 /** Internal type. DO NOT USE DIRECTLY. */
 export type Incremental<T> =
-  | T
-  | { [P in keyof T]?: P extends " $fragmentName" | "__typename" ? T[P] : never }
-
-import type { TypedDocumentNode as DocumentNode } from "@graphql-typed-document-node/core"
-import type * as Types from "./base-types.js"
+  T | { [P in keyof T]?: P extends " $fragmentName" | "__typename" ? T[P] : never }
 /** The possible methods for updating a pull request's head branch with the base branch. */
 export type PullRequestBranchUpdateMethod =
   /** Update branch via merge */

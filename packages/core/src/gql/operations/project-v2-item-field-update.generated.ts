@@ -1,12 +1,11 @@
+import type { TypedDocumentNode as DocumentNode } from "@graphql-typed-document-node/core"
+import type * as Types from "./base-types.js"
+
 /** Internal type. DO NOT USE DIRECTLY. */
 type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] }
 /** Internal type. DO NOT USE DIRECTLY. */
 export type Incremental<T> =
-  | T
-  | { [P in keyof T]?: P extends " $fragmentName" | "__typename" ? T[P] : never }
-
-import type { TypedDocumentNode as DocumentNode } from "@graphql-typed-document-node/core"
-import type * as Types from "./base-types.js"
+  T | { [P in keyof T]?: P extends " $fragmentName" | "__typename" ? T[P] : never }
 /** The values that can be used to update a field of an item inside a Project. Only 1 value can be updated at a time. */
 export type ProjectV2FieldValue = {
   /** The ISO 8601 date to set on the field. */

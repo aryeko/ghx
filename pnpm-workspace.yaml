@@ -8,21 +8,23 @@ allowBuilds:
   nx: true
 
 catalog:
-  "@types/node": ^26.6.6
+  "@types/node": ^26.6.12
   # TS7 supplies tsc; the separate TS6 alias supplies the programmatic API.
-  "@typescript/native": "npm:typescript@^7.0.2"
+  "@typescript/native": "npm:typescript@^7.1.2"
   typescript: "npm:@typescript/typescript6@^6.0.2"
   tsup: ^9.0.0
-  tsx: ^4.23.15
-  vitest: ^5.1.1
-  "@vitest/coverage-v8": ^5.1.1
+  tsx: ^4.23.16
+  vitest: ^5.1.2
+  "@vitest/coverage-v8": ^5.1.2
 
 strictPeerDependencies: true
 autoInstallPeers: false
 
-# Nx and graphql-config still depend on vulnerable minimatch majors.
-# GHSA-g3hv-75wg-m249; remove once their supported ranges include the fix.
 overrides:
-  "minimatch@>=7.0.0 <11.0.1": "11.0.9"
+  # Nx and GraphQL Config still require older minimatch releases.
+  "minimatch@>=7.0.0 <11.0.20": "11.0.20"
+  # Remove once the OpenCode SDK updates its exact cross-spawn dependency.
+  "@opencode-ai/sdk>cross-spawn": "7.1.1"
+
 patchedDependencies:
-  nx@24.0.6: patches/nx@24.0.6.patch
+  nx@24.1.1: patches/nx@24.1.1.patch
