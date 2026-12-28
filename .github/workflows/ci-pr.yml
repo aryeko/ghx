@@ -83,7 +83,7 @@ jobs:
           fi
       - name: Upload coverage to Codecov (Node 24)
         if: ${{ always() && matrix.label == 24 && !cancelled() && steps.reports.outputs.coverage_found == 'true' }}
-        uses: codecov/codecov-action@v7.1.1
+        uses: codecov/codecov-action@v7.2.0
         with:
           files: packages/*/coverage/lcov.info
           flags: pr
@@ -91,7 +91,7 @@ jobs:
           fail_ci_if_error: true
       - name: Upload test results to Codecov (Node 24)
         if: ${{ always() && matrix.label == 24 && !cancelled() && steps.reports.outputs.junit_found == 'true' }}
-        uses: codecov/codecov-action@v7.1.1
+        uses: codecov/codecov-action@v7.2.0
         with:
           files: packages/*/test-report.junit.xml
           report_type: test_results
